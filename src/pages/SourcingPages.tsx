@@ -11,6 +11,7 @@ import Categories from "@/components/landing/Categories";
 import Pricing from "@/components/landing/Pricing";
 import { Button } from "@/components/ui/button";
 import { PostRfqButton } from "@/components/shared/PostRfqButton";
+import { HorecaCatalogue } from "@/components/landing/HorecaCatalogue";
 import {
   HoReCaSection, TrustSection, RfqBand, IconCards,
   DESK_SERVICES, VERIFICATION_STATUSES, CONTACT,
@@ -162,16 +163,18 @@ export const HoReCaPage = () => (
       text="One place to source everyday requirements, from fresh produce and ingredients to packaged foods, kitchen essentials and equipment."
     >
       <PostRfqButton>Post a HoReCa Requirement</PostRfqButton>
+      <Button asChild size="lg" variant="outline" className={outlineNavy}><Link to="/horeca#catalogue">Browse the Catalogue</Link></Button>
     </PageHero>
     <Block title="Who We Serve">
       <IconCards items={[
         { icon: Hotel, title: "Hotels", desc: "Banquets, room service and all-day dining procurement." },
         { icon: ChefHat, title: "Restaurants & caterers", desc: "Regular kitchen supplies and event-based bulk orders." },
         { icon: Coffee, title: "Cafés & QSRs", desc: "Consistent ingredients, bakery, beverages and packaging." },
-        { icon: School, title: "Institutional kitchens", desc: "Schools, hospitals, offices and industrial canteens." },
+        { icon: School, title: "Institutional kitchens", desc: "Hospitals, schools, corporate and industrial canteens, and defence catering." },
       ]} />
     </Block>
     <HoReCaSection showPageLink={false} />
+    <HorecaCatalogue />
     <RfqBand title="Have a recurring kitchen requirement?" text="Share it once and get comparable quotations from suitable suppliers." />
   </Page>
 );
