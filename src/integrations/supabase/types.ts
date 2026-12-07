@@ -257,7 +257,10 @@ export type Database = {
       }
       hot_requirements: {
         Row: {
+          admin_note: string | null
           budget_range: string | null
+          status: string
+          updated_at: string
           category: string | null
           contact_user_id: string | null
           created_at: string
@@ -271,7 +274,10 @@ export type Database = {
           title: string
         }
         Insert: {
+          admin_note?: string | null
           budget_range?: string | null
+          status?: string
+          updated_at?: string
           category?: string | null
           contact_user_id?: string | null
           created_at?: string
@@ -285,7 +291,10 @@ export type Database = {
           title: string
         }
         Update: {
+          admin_note?: string | null
           budget_range?: string | null
+          status?: string
+          updated_at?: string
           category?: string | null
           contact_user_id?: string | null
           created_at?: string

@@ -2,6 +2,7 @@ import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ShoppingBag, Search, MessageSquare, Heart, Package, BookOpen, ScanLine } from "lucide-react";
 import { DashboardLayout } from "@/components/shared/DashboardLayout";
+import { MyRfqs } from "@/components/shared/MyRfqs";
 
 export default function Dashboard() {
   const navigate = useNavigate();
@@ -39,6 +40,8 @@ export default function Dashboard() {
             </Card>
           ))}
         </div>
+
+        <MyRfqs />
 
         <Card>
           <CardHeader>
