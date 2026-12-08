@@ -280,7 +280,7 @@ export const PricingPage = () => (
     <PageHero
       eyebrow="Membership & Pricing"
       title="Free to Post. Free to Register."
-      text="Buyers can post RFQs free, and basic supplier registration is free. Paid supplier memberships add profile, promotion and reporting features. Membership fees are separate from any managed sourcing service, and we explain any service fee before work starts."
+      text="Buyers can request quotes for free, and suppliers can sign up for free. Paid supplier plans offer more ways to build your profile, promote your business and track results. If you ask us to find suppliers for you, we’ll explain any separate fee before we start."
     >
       <PostRfqButton />
     </PageHero>
