@@ -174,6 +174,8 @@ export type Database = {
           id: string
           name: string
           phone: string | null
+          product_offerings: string | null
+          source_url: string | null
           sub_category_id: string
         }
         Insert: {
@@ -183,6 +185,8 @@ export type Database = {
           id?: string
           name: string
           phone?: string | null
+          product_offerings?: string | null
+          source_url?: string | null
           sub_category_id: string
         }
         Update: {
@@ -192,6 +196,8 @@ export type Database = {
           id?: string
           name?: string
           phone?: string | null
+          product_offerings?: string | null
+          source_url?: string | null
           sub_category_id?: string
         }
         Relationships: [

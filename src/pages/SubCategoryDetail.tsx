@@ -1,7 +1,7 @@
 
 import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
-import { ArrowLeft, MapPin, Mail, Phone, Store, Lock, BadgeCheck, ArrowRight } from "lucide-react";
+import { ArrowLeft, MapPin, Mail, Phone, Store, Lock, BadgeCheck, ArrowRight, ExternalLink } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import {
@@ -25,9 +25,21 @@ interface Vendor {
   address: string | null;
   email: string | null;
   phone: string | null;
+  product_offerings?: string | null;
+  source_url?: string | null;
   /** Set for suppliers registered on FoodAdda (links to their profile page). */
   supplierId?: string;
   logoUrl?: string | null;
+}
+
+function splitContacts(value: string | null) {
+  return [...new Set((value ?? "").split(/[;,/]/).map((contact) => contact.trim()).filter(Boolean))];
+}
+
+function phoneHref(phone: string) {
+  const [number, extension] = phone.split(/\s+(?:ext\.?|x)\s*/i);
+  const normalized = number.replace(/[^+\d]/g, "");
+  return `tel:${normalized}${extension && /^\d+$/.test(extension) ? `;ext=${extension}` : ""}`;
 }
 
 const SubCategoryDetail = () => {
@@ -63,7 +75,7 @@ const SubCategoryDetail = () => {
       if (subData) {
         setSubName(subData.name);
         const [{ data: vendorData }, { data: linkData }] = await Promise.all([
-          supabase.from("directory_vendors").select("*").eq("sub_category_id", subData.id),
+          supabase.from("directory_vendors").select("*").eq("sub_category_id", subData.id).order("name").order("id"),
           // Verified suppliers registered on FoodAdda who chose this sub-category.
           supabase
             .from("supplier_sub_categories")
@@ -208,24 +220,34 @@ const SubCategoryDetail = () => {
                       </>
                     ) : canViewNames ? (
                       <>
+                        {v.product_offerings && (
+                          <p className="text-sm text-muted-foreground">
+                            <span className="font-medium text-foreground">Products </span>{v.product_offerings}
+                          </p>
+                        )}
                         {v.address && (
                           <p className="text-sm text-muted-foreground flex items-start gap-2">
                             <MapPin className="w-4 h-4 mt-0.5 shrink-0" /> {v.address}
                           </p>
                         )}
-                        {v.email && (
-                          <a href={`mailto:${v.email}`} onClick={(e) => e.stopPropagation()} className="text-sm text-primary hover:underline flex items-center gap-2">
-                            <Mail className="w-4 h-4 shrink-0" /> {v.email}
+                        {splitContacts(v.email).map((email) => (
+                          <a key={email} href={`mailto:${email}`} className="text-sm text-primary hover:underline flex items-center gap-2">
+                            <Mail className="w-4 h-4 shrink-0" /> <span className="break-all">{email}</span>
                           </a>
-                        )}
-                        {v.phone && (
-                          <a href={`tel:${v.phone}`} onClick={(e) => e.stopPropagation()} className="text-sm text-muted-foreground hover:text-foreground flex items-center gap-2">
-                            <Phone className="w-4 h-4 shrink-0" /> {v.phone}
+                        ))}
+                        {splitContacts(v.phone).map((phone) => (
+                          <a key={phone} href={phoneHref(phone)} className="text-sm text-muted-foreground hover:text-foreground flex items-center gap-2">
+                            <Phone className="w-4 h-4 shrink-0" /> {phone}
+                          </a>
+                        ))}
+                        {v.source_url && /^https?:\/\//i.test(v.source_url) && (
+                          <a href={v.source_url} target="_blank" rel="noopener noreferrer" className="text-sm text-primary hover:underline flex items-center gap-2">
+                            <ExternalLink className="w-4 h-4 shrink-0" /> View source listing
                           </a>
                         )}
                       </>
                     ) : (
-                      (v.address || v.email || v.phone) && (
+                      (v.address || v.email || v.phone || v.product_offerings || v.source_url) && (
                         <div className="flex items-center gap-2 text-sm text-muted-foreground bg-muted/50 rounded-lg px-3 py-2">
                           <Lock className="w-3.5 h-3.5 shrink-0" />
                           {user ? 'Choose a plan to view contact details' : 'Sign in to view contact details'}
