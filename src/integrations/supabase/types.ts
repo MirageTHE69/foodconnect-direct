@@ -1528,6 +1528,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_delete_users: {
+        Args: { target_user_ids: string[] }
+        Returns: number
+      }
       generate_invoice_number: { Args: never; Returns: string }
       grant_free_trial: { Args: { _user_id: string }; Returns: undefined }
       has_role: {

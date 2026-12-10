@@ -47,7 +47,10 @@ export function useAdminUsers() {
       if (registrationsRes.error) throw registrationsRes.error;
       if (suppliersRes.error) throw suppliersRes.error;
 
-      const rolesMap = new Map(rolesRes.data?.map(r => [r.user_id, r.role]) ?? []);
+      const rolesMap = new Map<string, NonNullable<UserWithRole['role']>>();
+      for (const { user_id, role } of rolesRes.data ?? []) {
+        if (rolesMap.get(user_id) !== 'admin') rolesMap.set(user_id, role);
+      }
       // Newest registration wins if a user somehow has more than one.
       const registrationMap = new Map<string, RegistrationProfile>();
       for (const r of registrationsRes.data ?? []) {
@@ -63,7 +66,7 @@ export function useAdminUsers() {
         phone: profile.phone,
         avatar_url: profile.avatar_url,
         created_at: profile.created_at,
-        role: rolesMap.get(profile.user_id) as 'buyer' | 'supplier' | 'admin' | null,
+        role: rolesMap.get(profile.user_id) ?? null,
         registration: registrationMap.get(profile.user_id) ?? null,
         supplier: supplierMap.get(profile.user_id) ?? null,
       }));
@@ -132,6 +135,24 @@ export function useAdminUsers() {
     },
   });
 
+  const deleteUsersMutation = useMutation({
+    mutationFn: async (userIds: string[]) => {
+      const { data, error } = await supabase.rpc('admin_delete_users', { target_user_ids: userIds });
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: async (count, userIds) => {
+      queryClient.setQueryData<UserWithRole[]>(['admin-users'], (current) =>
+        current?.filter((user) => !userIds.includes(user.user_id)),
+      );
+      await Promise.all(['admin-users', 'admin-suppliers', 'admin-products', 'admin-stats'].map(
+        (key) => queryClient.invalidateQueries({ queryKey: [key] }),
+      ));
+      if (count === 0) toast.info('The selected accounts were already removed.');
+      else toast.success(`Deleted ${count} user account${count === 1 ? '' : 's'}.`);
+    },
+  });
+
   return {
     users: usersQuery.data ?? [],
     isLoading: usersQuery.isLoading,
@@ -140,5 +161,7 @@ export function useAdminUsers() {
     isUpdating: updateRoleMutation.isPending,
     saveDetails: saveDetailsMutation.mutateAsync,
     isSaving: saveDetailsMutation.isPending,
+    deleteUsers: deleteUsersMutation.mutateAsync,
+    isDeleting: deleteUsersMutation.isPending,
   };
 }
