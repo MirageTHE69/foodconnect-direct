@@ -59,6 +59,7 @@ const adminNavItems: NavItem[] = [
   { label: 'Suppliers', href: '/admin/suppliers', icon: <Store className="h-5 w-5" /> },
   { label: 'Products', href: '/admin/products', icon: <Package className="h-5 w-5" /> },
   { label: 'Import Suppliers', href: '/admin/import-suppliers', icon: <Upload className="h-5 w-5" /> },
+  { label: 'Vendor Directory', href: '/admin/directory', icon: <Upload className="h-5 w-5" /> },
   { label: 'Contact Submissions', href: '/admin/contact', icon: <Mail className="h-5 w-5" /> },
   { label: 'Blogs', href: '/admin/blogs', icon: <FileText className="h-5 w-5" /> },
   { label: 'Subscriptions', href: '/admin/subscriptions', icon: <CreditCard className="h-5 w-5" /> },

@@ -1528,6 +1528,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_import_directory: {
+        Args: { import_rows: Json; target_subcategory?: string }
+        Returns: number
+      }
       admin_delete_users: {
         Args: { target_user_ids: string[] }
         Returns: number

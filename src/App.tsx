@@ -47,6 +47,7 @@ import AdminSuppliers from "./pages/admin/Suppliers";
 import AdminProducts from "./pages/admin/Products";
 import AdminContactSubmissions from "./pages/admin/ContactSubmissions";
 import AdminImportSuppliers from "./pages/admin/ImportSuppliers";
+import AdminDirectory from "./pages/admin/Directory";
 import Blog from "./pages/Blog";
 import BlogDetail from "./pages/BlogDetail";
 import PrivacyPolicy from "./pages/PrivacyPolicy";
@@ -157,6 +158,7 @@ const App = () => (
             <Route path="/admin/products" element={<ProtectedRoute allowedRoles={['admin']}><AdminProducts /></ProtectedRoute>} />
             <Route path="/admin/contact" element={<ProtectedRoute allowedRoles={['admin']}><AdminContactSubmissions /></ProtectedRoute>} />
             <Route path="/admin/import-suppliers" element={<ProtectedRoute allowedRoles={['admin']}><AdminImportSuppliers /></ProtectedRoute>} />
+            <Route path="/admin/directory" element={<ProtectedRoute allowedRoles={['admin']}><AdminDirectory /></ProtectedRoute>} />
             <Route path="/admin/blogs" element={<ProtectedRoute allowedRoles={['admin']}><AdminBlogs /></ProtectedRoute>} />
             <Route path="/admin/blogs/:id" element={<ProtectedRoute allowedRoles={['admin']}><AdminBlogEdit /></ProtectedRoute>} />
             <Route path="/admin/subscriptions" element={<ProtectedRoute allowedRoles={['admin']}><AdminSubscriptions /></ProtectedRoute>} />
