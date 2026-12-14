@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { DashboardLayout } from '@/components/shared/DashboardLayout';
 import { Button } from '@/components/ui/button';
@@ -11,6 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { ChevronLeft, ChevronRight, FileText, ListChecks, Loader2, Mail, MessageCircle, Search, Send, Trash2, Upload, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
+import { AddLeadDialog } from '@/components/admin/outreach/AddLeadDialog';
 import { ImportLeadsDialog } from '@/components/admin/outreach/ImportLeadsDialog';
 import { ComposeEmailDialog } from '@/components/admin/outreach/ComposeEmailDialog';
 import { TemplatesDialog } from '@/components/admin/outreach/TemplatesDialog';
@@ -52,6 +53,8 @@ export default function AdminOutreach() {
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(0);
+  const leadRequest = useRef(0);
+  const [listRevision, setListRevision] = useState(0);
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
@@ -84,12 +87,13 @@ export default function AdminOutreach() {
   useEffect(() => { loadWhatsAppToday(); }, [loadWhatsAppToday]);
 
   useEffect(() => {
+    if (searchInput.trim() === search) return;
     const t = setTimeout(() => {
       setSearch(searchInput.trim());
       setPage(0);
     }, 300);
     return () => clearTimeout(t);
-  }, [searchInput]);
+  }, [searchInput, search]);
 
   const loadBusinessTypes = useCallback(async () => {
     try {
@@ -103,6 +107,7 @@ export default function AdminOutreach() {
   }, []);
 
   const loadLeads = useCallback(async () => {
+    const request = ++leadRequest.current;
     setLoading(true);
     let query = supabase
       .from('outreach_leads')
@@ -123,14 +128,31 @@ export default function AdminOutreach() {
     else if (statusFilter !== 'all') query = query.eq('email_status', statusFilter).eq('unsubscribed', false).not('email', 'is', null);
 
     const { data, count, error } = await query;
+    if (request !== leadRequest.current) return;
     if (error) toast.error(error.message);
     setLeads(data ?? []);
     setTotal(count ?? 0);
     setLoading(false);
   }, [page, search, statusFilter, typeFilter]);
 
-  useEffect(() => { loadLeads(); }, [loadLeads]);
+  useEffect(() => { loadLeads(); }, [loadLeads, listRevision]);
   useEffect(() => { loadBusinessTypes(); }, [loadBusinessTypes]);
+
+  const showAddedLead = async (seq: number) => {
+    const { count, error } = await supabase
+      .from('outreach_leads')
+      .select('id', { count: 'exact', head: true })
+      .lt('seq', seq);
+
+    if (error) toast.error('Lead saved, but its page could not be located.');
+    setSearchInput('');
+    setSearch('');
+    setStatusFilter('all');
+    setTypeFilter(ALL);
+    setPage(Math.floor((count ?? 0) / PAGE_SIZE));
+    setListRevision((revision) => revision + 1);
+    loadBusinessTypes();
+  };
 
   const toggle = (lead: OutreachLead) => {
     const next = new Map(selected);
@@ -245,11 +267,12 @@ export default function AdminOutreach() {
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <h1 className="text-3xl font-bold">Outreach</h1>
-            <p className="text-muted-foreground">Import leads and reach them by email or WhatsApp in batches of up to {MAX_BATCH}</p>
+            <p className="text-muted-foreground">Add leads and reach them by email or WhatsApp in batches of up to {MAX_BATCH}</p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex shrink-0 flex-wrap gap-2">
             <Button variant="outline" onClick={() => setTemplatesOpen(true)}><FileText className="h-4 w-4 mr-2" />Templates</Button>
-            <Button onClick={() => setImportOpen(true)}><Upload className="h-4 w-4 mr-2" />Import leads</Button>
+            <Button variant="outline" onClick={() => setImportOpen(true)}><Upload className="h-4 w-4 mr-2" />Import leads</Button>
+            <AddLeadDialog onAdded={showAddedLead} />
           </div>
         </div>
 
@@ -360,7 +383,7 @@ export default function AdminOutreach() {
                     <TableRow>
                       <TableCell colSpan={9} className="py-12 text-center text-muted-foreground">
                         {total === 0 && !search && statusFilter === 'all' && typeFilter === ALL
-                          ? 'No leads yet. Use "Import leads" to add your first contacts.'
+                          ? 'No leads yet. Add a new lead or import your contacts.'
                           : 'No leads match your search or filters.'}
                       </TableCell>
                     </TableRow>
