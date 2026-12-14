@@ -1,14 +1,13 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { Search, X, ChevronDown, ChefHat, ArrowRight } from "lucide-react";
+import { Search, X, ChefHat, ArrowRight } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { PostRfqButton } from "@/components/shared/PostRfqButton";
 import { tileStyle } from "@/lib/brandVisuals";
 import {
   HORECA_CATALOGUE, HORECA_WORKFORCE, categoryItems, parseItems, type CatalogueCategory,
 } from "@/lib/horecaCatalogue";
-
-const PREVIEW = 14;
 
 const Chip = ({ label, highlight }: { label: string; highlight?: boolean }) => (
   <Link
@@ -23,60 +22,75 @@ const Chip = ({ label, highlight }: { label: string; highlight?: boolean }) => (
   </Link>
 );
 
+const groupsOf = (category: CatalogueCategory, q: string) =>
+  (category.sub ? Object.entries(category.sub) : ([["", category.items ?? ""]] as [string, string][]))
+    .map(([name, items]) => [name, parseItems(items).filter((s) => !q || s.toLowerCase().includes(q))] as const)
+    .filter(([, items]) => items.length > 0);
+
+const GroupList = ({ groups, highlight }: { groups: ReturnType<typeof groupsOf>; highlight: boolean }) => (
+  <div className="space-y-3">
+    {groups.map(([name, items]) => (
+      <div key={name || "items"}>
+        {name && <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground mb-1.5">{name}</p>}
+        <div className="flex flex-wrap gap-1.5">
+          {items.map((item) => <Chip key={item} label={item} highlight={highlight} />)}
+        </div>
+      </div>
+    ))}
+  </div>
+);
+
+/** Fixed-size card: every card in the grid has the same shape; the full list opens in a dialog. */
 const CategoryCard = ({ category, index, query }: { category: CatalogueCategory; index: number; query: string }) => {
   const [open, setOpen] = useState(false);
   const q = query.toLowerCase();
   const all = categoryItems(category);
-  const matches = (s: string) => !q || s.toLowerCase().includes(q);
-  const showAll = open || !!q;
+  const groups = groupsOf(category, q);
+  const matchCount = groups.reduce((n, [, items]) => n + items.length, 0);
 
-  // Sub-groups (or one unnamed group), filtered by the search.
-  const groups = (category.sub ? Object.entries(category.sub) : [["", category.items ?? ""]] as [string, string][])
-    .map(([name, items]) => [name, parseItems(items).filter(matches)] as const)
-    .filter(([, items]) => items.length > 0);
-
-  let shown = 0;
   return (
-    <div className="card-modern group p-5 md:p-6 flex flex-col">
-      <div className="flex items-start gap-3 mb-4">
-        <div className="icon-tile w-10 h-10 shrink-0 text-sm font-bold" style={tileStyle(index)}>
+    <div className="card-modern group flex h-[340px] flex-col p-5">
+      <div className="flex items-start gap-3 mb-4 shrink-0">
+        <div className="icon-tile w-11 h-11 shrink-0 text-base font-bold" style={tileStyle(index)}>
           {category.name.charAt(0)}
         </div>
         <div className="min-w-0">
-          <h3 className="font-semibold text-heading leading-snug font-sans">{category.name}</h3>
-          <p className="text-xs text-muted-foreground">
-            {all.length} items{category.units ? ` · Units: ${category.units}` : ""}
+          <h3 className="font-semibold text-heading leading-snug font-sans line-clamp-1" title={category.name}>{category.name}</h3>
+          <p className="text-xs text-muted-foreground line-clamp-1">
+            {q ? `${matchCount} of ${all.length} items match` : `${all.length} items`}{category.units ? ` · ${category.units}` : ""}
           </p>
         </div>
       </div>
 
-      <div className="space-y-3 flex-1">
-        {groups.map(([name, items]) => {
-          if (!showAll && shown >= PREVIEW) return null;
-          const visible = showAll ? items : items.slice(0, PREVIEW - shown);
-          shown += visible.length;
-          return (
-            <div key={name || "items"}>
-              {name && <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground mb-1.5">{name}</p>}
-              <div className="flex flex-wrap gap-1.5">
-                {visible.map((item) => <Chip key={item} label={item} highlight={!!q} />)}
-              </div>
-            </div>
-          );
-        })}
+      <div className="relative flex-1 min-h-0 overflow-hidden">
+        <GroupList groups={groups} highlight={!!q} />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-card to-transparent" />
       </div>
 
-      {!q && all.length > PREVIEW && (
-        <button
-          type="button"
-          onClick={() => setOpen((v) => !v)}
-          className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-primary self-start"
-          aria-expanded={open}
-        >
-          {open ? "Show less" : `Show all ${all.length}`}
-          <ChevronDown className={`w-4 h-4 transition-transform ${open ? "rotate-180" : ""}`} />
-        </button>
-      )}
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="mt-3 shrink-0 inline-flex items-center justify-between rounded-xl border border-border px-4 py-2.5 text-sm font-semibold text-primary transition-colors hover:border-primary hover:bg-primary/5"
+      >
+        View all {q ? matchCount : all.length} items
+        <ArrowRight className="w-4 h-4" />
+      </button>
+
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-3">
+              <span className="icon-tile w-10 h-10 text-sm font-bold" style={tileStyle(index)}>{category.name.charAt(0)}</span>
+              {category.name}
+            </DialogTitle>
+            <DialogDescription>
+              {all.length} items{category.units ? ` · Units: ${category.units}` : ""}. Tap any item to find suppliers.
+            </DialogDescription>
+          </DialogHeader>
+          <GroupList groups={groupsOf(category, "")} highlight={false} />
+          <div className="pt-2"><PostRfqButton size="default" className="w-full">Request Quotes for {category.name}</PostRfqButton></div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
@@ -154,7 +168,7 @@ export const HorecaCatalogue = () => {
         </div>
 
         {categories.length > 0 ? (
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6 items-start" data-no-reveal>
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6" data-no-reveal>
             {categories.map((c, i) => (
               <CategoryCard key={c.name} category={c} index={i} query={q} />
             ))}

@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label';
 import { parseLeadFile } from '@/lib/leadImport';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
+import { VendorManager } from '@/components/admin/VendorManager';
 
 type Mode = 'taxonomy' | 'vendors';
 type ImportRow = Record<string, string>;
@@ -102,7 +103,7 @@ export default function AdminDirectory() {
 
   return (
     <DashboardLayout>
-      <div className="mx-auto max-w-4xl space-y-6">
+      <div className="mx-auto max-w-6xl space-y-6">
         <h1 className="text-3xl font-bold">Vendor Directory</h1>
         <Card>
           <CardHeader><CardTitle>Add a category or subcategory</CardTitle></CardHeader>
@@ -198,6 +199,7 @@ export default function AdminDirectory() {
             {busy && <p role="status" className="text-sm text-muted-foreground">Working…</p>}
           </CardContent>
         </Card>
+        <VendorManager />
         {error && <p role="alert" className="rounded-md border border-destructive p-3 text-sm text-destructive">{error}</p>}
       </div>
     </DashboardLayout>
